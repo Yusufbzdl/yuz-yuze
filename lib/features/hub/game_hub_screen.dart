@@ -3,11 +3,10 @@ import '../../core/models/game_info.dart';
 import '../../core/models/player.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/network_visuals.dart';
 import '../lobby/group_editor_sheet.dart';
 
-/// Filtrelenebilir Oyun Seçici (Hub) ekranı.
-/// Oyuncu sayısı, Süre (5 dk / 15 dk / Uzun) ve Enerji (Sakin / Hareketli / Kaos)
-/// filtreleriyle tek dokunuşla oyuna geçiş sağlar.
+/// Görsel kapaklı, kategorili ve filtrelenebilir Oyun Seçici (Hub) ekranı.
 class GameHubScreen extends StatefulWidget {
   final StorageService storage;
   final PlayerGroup activeGroup;
@@ -27,15 +26,17 @@ class GameHubScreen extends StatefulWidget {
 }
 
 class _GameHubScreenState extends State<GameHubScreen> {
+  GameCategory? _categoryFilter;
   GameDuration? _durationFilter;
   GameEnergy? _energyFilter;
-  bool _onlyCompatiblePlayers = true;
+  bool _onlyCompatiblePlayers = false;
   String _searchQuery = '';
 
   List<GameInfo> get _filteredGames {
     final count = widget.activeGroup.players.length;
     final q = _searchQuery.trim().toLowerCase();
     return mvpGames.where((g) {
+      if (_categoryFilter != null && g.category != _categoryFilter) return false;
       if (_durationFilter != null && g.duration != _durationFilter) return false;
       if (_energyFilter != null && g.energy != _energyFilter) return false;
       if (_onlyCompatiblePlayers && !g.supportsPlayerCount(count)) {
@@ -75,9 +76,9 @@ class _GameHubScreenState extends State<GameHubScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Oyun Seç',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          'Oyun Seç (${games.length})',
+          style: const TextStyle(fontWeight: FontWeight.w900),
         ),
         actions: [
           TextButton.icon(
@@ -93,32 +94,46 @@ class _GameHubScreenState extends State<GameHubScreen> {
           TextField(
             onChanged: (v) => setState(() => _searchQuery = v),
             decoration: const InputDecoration(
-              hintText: 'Oyun ara...',
+              hintText: 'Oyun ara (Vampir, Avalon, Ünlü, Tabu...)',
               prefixIcon: Icon(Icons.search_rounded),
               isDense: true,
             ),
           ),
           const SizedBox(height: 12),
-          // Filtreler
-          const Text(
-            'Süre',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
+
+          // Kategoriler
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                FilterChip(
+                ChoiceChip(
                   label: const Text('Tümü'),
-                  selected: _durationFilter == null,
-                  onSelected: (_) => setState(() => _durationFilter = null),
+                  selected: _categoryFilter == null,
+                  onSelected: (_) => setState(() => _categoryFilter = null),
                 ),
                 const SizedBox(width: 8),
+                ...GameCategory.values.map(
+                  (c) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(c.label),
+                      selected: _categoryFilter == c,
+                      onSelected: (_) => setState(
+                        () => _categoryFilter = _categoryFilter == c ? null : c,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // Süre & Enerji & Oyuncu uyumu
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
                 ...GameDuration.values.map(
                   (d) => Padding(
                     padding: const EdgeInsets.only(right: 8),
@@ -131,29 +146,6 @@ class _GameHubScreenState extends State<GameHubScreen> {
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Enerji Seviyesi',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppTheme.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                FilterChip(
-                  label: const Text('Tümü'),
-                  selected: _energyFilter == null,
-                  onSelected: (_) => setState(() => _energyFilter = null),
-                ),
-                const SizedBox(width: 8),
                 ...GameEnergy.values.map(
                   (e) => Padding(
                     padding: const EdgeInsets.only(right: 8),
@@ -166,7 +158,6 @@ class _GameHubScreenState extends State<GameHubScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
                 FilterChip(
                   label: Text('$playerCount kişiye uygun'),
                   selected: _onlyCompatiblePlayers,
@@ -203,9 +194,11 @@ class _GameHubScreenState extends State<GameHubScreen> {
                     OutlinedButton(
                       onPressed: () {
                         setState(() {
+                          _categoryFilter = null;
                           _durationFilter = null;
                           _energyFilter = null;
                           _onlyCompatiblePlayers = false;
+                          _searchQuery = '';
                         });
                       },
                       child: const Text('Filtreleri Temizle'),
@@ -218,9 +211,9 @@ class _GameHubScreenState extends State<GameHubScreen> {
             ...games.map((game) {
               final compatible = game.supportsPlayerCount(playerCount);
               return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: 14),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                   onTap: compatible
                       ? () => widget.onSelectGame(game, widget.activeGroup)
                       : () {
@@ -233,80 +226,123 @@ class _GameHubScreenState extends State<GameHubScreen> {
                           );
                         },
                   child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: compatible
+                            ? game.accentColor.withValues(alpha: 0.45)
+                            : AppTheme.borderDark,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Stack(
+                          children: [
+                            GameCoverImage(
+                              imageUrl: game.coverImageUrl,
+                              fallbackIcon: game.icon,
+                              accentColor: game.accentColor,
+                              height: 120,
+                              borderRadius: BorderRadius.zero,
+                            ),
+                            Positioned(
+                              top: 10,
+                              left: 12,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: game.accentColor.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(14),
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  game.category.label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: game.accentColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 10,
+                              right: 12,
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  shape: BoxShape.circle,
                                 ),
                                 child: Icon(
-                                  game.icon,
-                                  color: game.accentColor,
-                                  size: 28,
+                                  compatible
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.lock_outline_rounded,
+                                  color: compatible
+                                      ? game.accentColor
+                                      : AppTheme.textSecondary,
+                                  size: 22,
                                 ),
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      game.title,
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      game.subtitle,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: AppTheme.textSecondary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                compatible
-                                    ? Icons.play_circle_fill_rounded
-                                    : Icons.lock_outline_rounded,
-                                color: compatible
-                                    ? game.accentColor
-                                    : AppTheme.textSecondary,
-                                size: 32,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            game.description,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: AppTheme.textSecondary,
-                              height: 1.35,
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 6,
+                            Positioned(
+                              left: 14,
+                              right: 14,
+                              bottom: 10,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    game.title,
+                                    style: const TextStyle(
+                                      fontSize: 19,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  Text(
+                                    game.subtitle,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.white70,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _TagChip(label: game.modeTag),
-                              _TagChip(label: game.duration.label),
-                              _TagChip(label: game.energy.label),
+                              Text(
+                                game.description,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  color: AppTheme.textSecondary,
+                                  height: 1.35,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: [
+                                  _TagChip(label: game.modeTag),
+                                  _TagChip(label: game.duration.label),
+                                  _TagChip(label: game.energy.label),
+                                ],
+                              ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

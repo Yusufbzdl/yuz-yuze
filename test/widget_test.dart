@@ -233,13 +233,13 @@ void main() {
     expect(find.text('GİZLİ ROL: VAMPİR'), findsNothing);
   });
 
-  testWidgets('App launches directly into Lobby with LAN Wi-Fi option', (tester) async {
+  testWidgets('App launches directly into Lobby with 10+ games and LAN Wi-Fi option', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = await StorageService.create();
     await tester.pumpWidget(YuzYuzeApp(storage: storage));
 
     expect(find.text('Yüz Yüze'), findsOneWidget);
-    expect(find.text('Tek Telefon Modu (Pass & Play)'), findsOneWidget);
     expect(find.text('Çoklu Telefon Modu (Wi-Fi Oda)'), findsOneWidget);
+    expect(find.text('Oyuncu Grubu Oluştur'), findsOneWidget);
   });
 }

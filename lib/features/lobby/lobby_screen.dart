@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../core/models/game_info.dart';
 import '../../core/models/player.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/network_visuals.dart';
 import '../lan_lobby/lan_lobby_screen.dart';
 import 'group_editor_sheet.dart';
 
@@ -80,33 +82,36 @@ class _LobbyScreenState extends State<LobbyScreen> {
   @override
   Widget build(BuildContext context) {
     final active = _activeGroup;
+    final totalGames = mvpGames.length + lanGames.length;
 
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
           children: [
-            // Başlık & Vizyon
+            // Üst Bar
             Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppTheme.primary.withValues(alpha: 0.16),
+                    gradient: const LinearGradient(
+                      colors: [AppTheme.primary, AppTheme.info],
+                    ),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
                     Icons.diversity_3_rounded,
-                    color: AppTheme.primary,
-                    size: 28,
+                    color: Colors.black,
+                    size: 26,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Yüz Yüze',
                         style: TextStyle(
                           fontSize: 24,
@@ -115,11 +120,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         ),
                       ),
                       Text(
-                        'Ekrana değil, birbirine bak · 14 Oyun',
-                        style: TextStyle(
+                        'Ekrana değil, birbirine bak · $totalGames Oyun',
+                        style: const TextStyle(
                           fontSize: 13,
                           color: AppTheme.primary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -140,85 +145,324 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 18),
 
-            // Ana Eylem Kartı: Tek Telefon Modu (Pass & Play)
+            // Görsel Hero Banner + Tek Telefon Başlat
             Container(
-              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppTheme.primary.withValues(alpha: 0.18),
-                    AppTheme.cardDark,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
                   color: AppTheme.primary.withValues(alpha: 0.45),
                 ),
+                color: AppTheme.cardDark,
               ),
+              clipBehavior: Clip.antiAlias,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Row(
+                  Stack(
                     children: [
-                      Icon(
-                        Icons.smartphone_rounded,
-                        color: AppTheme.primary,
-                        size: 20,
+                      const GameCoverImage(
+                        imageUrl:
+                            'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1000&q=75',
+                        fallbackIcon: Icons.celebration_rounded,
+                        accentColor: AppTheme.primary,
+                        height: 135,
+                        borderRadius: BorderRadius.zero,
                       ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Tek Telefon Modu (Pass & Play)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.primary,
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        bottom: 14,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primary,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'TEK TELEFON · PASS & PLAY',
+                                style: TextStyle(
+                                  color: Colors.black,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              active == null
+                                  ? '30 saniyede masayı kur, hemen başla'
+                                  : 'Aktif Grup: ${active.name} (${active.players.length} kişi)',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    active == null
-                        ? 'İnternet gerekmez. Arkadaşlarının isimlerini gir ve 30 saniyede oyuna başla.'
-                        : 'Seçili Grup: ${active.name} (${active.players.length} kişi)',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (active != null) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      active.players.map((p) => p.name).join(' · '),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.textSecondary,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: active == null
-                        ? () => _openGroupEditor()
-                        : () => widget.onStartWithGroup(active),
-                    icon: Icon(
-                      active == null
-                          ? Icons.group_add_rounded
-                          : Icons.play_arrow_rounded,
-                    ),
-                    label: Text(
-                      active == null ? 'Oyuncu Grubu Oluştur' : 'Oyun Seç ve Başla',
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (active != null) ...[
+                          SizedBox(
+                            height: 40,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: active.players.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 8),
+                              itemBuilder: (_, i) {
+                                final p = active.players[i];
+                                return Row(
+                                  children: [
+                                    PlayerAvatar(name: p.name, size: 30),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      p.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ] else ...[
+                          const Text(
+                            'İnternet gerekmez. Vampir Köylü, Bir Gece Kurt Adam, Avalon, Ünlü Kim?, Tabu ve daha fazlası tek telefonda.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppTheme.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        ElevatedButton.icon(
+                          onPressed: active == null
+                              ? () => _openGroupEditor()
+                              : () => widget.onStartWithGroup(active),
+                          icon: Icon(
+                            active == null
+                                ? Icons.group_add_rounded
+                                : Icons.play_arrow_rounded,
+                          ),
+                          label: Text(
+                            active == null
+                                ? 'Oyuncu Grubu Oluştur'
+                                : '12 Oyunu Gör ve Başla',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+
+            const SizedBox(height: 22),
+
+            // Öne Çıkanlar Vitrini (Tüm 12 Tek Telefon Oyunu)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Tek Telefon Oyunları (${mvpGames.length})',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                ),
+                if (active != null)
+                  TextButton(
+                    onPressed: () => widget.onStartWithGroup(active),
+                    child: const Text('Tümünü Gör'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 148,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: mvpGames.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) {
+                  final game = mvpGames[i];
+                  return GestureDetector(
+                    onTap: active == null
+                        ? () => _openGroupEditor()
+                        : () => widget.onStartWithGroup(active),
+                    child: Container(
+                      width: 210,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppTheme.borderDark),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          GameCoverImage(
+                            imageUrl: game.coverImageUrl,
+                            fallbackIcon: game.icon,
+                            accentColor: game.accentColor,
+                            height: 148,
+                            borderRadius: BorderRadius.zero,
+                          ),
+                          Positioned(
+                            top: 10,
+                            left: 10,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.65),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                game.category.label,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: game.accentColor,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 12,
+                            right: 12,
+                            bottom: 12,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  game.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 15,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  game.modeTag,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
+            // Çoklu Telefon (Yerel Wi-Fi Oda) Kartı
+            InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LanLobbyScreen(),
+                  ),
+                );
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.info.withValues(alpha: 0.5)),
+                  color: AppTheme.cardDark,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Stack(
+                      children: [
+                        const GameCoverImage(
+                          imageUrl:
+                              'https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?auto=format&fit=crop&w=900&q=70',
+                          fallbackIcon: Icons.wifi_tethering_rounded,
+                          accentColor: AppTheme.info,
+                          height: 96,
+                          borderRadius: BorderRadius.zero,
+                        ),
+                        Positioned(
+                          left: 16,
+                          bottom: 12,
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.wifi_tethering_rounded,
+                                color: AppTheme.info,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'Çoklu Telefon Modu (Wi-Fi Oda)',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 17,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Aynı Wi-Fi’da Oda Kur / Katıl: 4 Kişilik Okey, Son Kart (UNO), Bluff, Çiz & Tahmin Et, Quiz Arena.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 16,
+                            color: AppTheme.info,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 22),
 
             // Kayıtlı Gruplar
             Row(
@@ -226,7 +470,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
               children: [
                 const Text(
                   'Kayıtlı Gruplar',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                 ),
                 TextButton.icon(
                   onPressed: () => _openGroupEditor(),
@@ -241,7 +485,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: const Text(
-                    'Henüz kayıtlı grup yok. Bir kez isimleri eklediğinde burada saklanır.',
+                    'Henüz kayıtlı grup yok. Bir kez isimleri eklediğinde avatarlarıyla burada saklanır.',
                     style: TextStyle(color: AppTheme.textSecondary),
                   ),
                 ),
@@ -290,11 +534,11 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                   Text(
                                     '${group.name} (${group.players.length})',
                                     style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w800,
                                       fontSize: 15,
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
+                                  const SizedBox(height: 4),
                                   Text(
                                     group.players.map((p) => p.name).join(', '),
                                     style: const TextStyle(
@@ -328,74 +572,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   ),
                 );
               }),
-
-            const SizedBox(height: 16),
-
-            // Çoklu Telefon (Yerel Wi-Fi Oda) Kartı
-            InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const LanLobbyScreen(),
-                  ),
-                );
-              },
-              child: Card(
-                color: AppTheme.surfaceDark,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(color: AppTheme.info.withValues(alpha: 0.5)),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppTheme.info.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Icons.wifi_tethering_rounded,
-                          color: AppTheme.info,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Çoklu Telefon Modu (Wi-Fi Oda)',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
-                                color: AppTheme.info,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Aynı Wi-Fi’da Oda Kur veya Katıl: Okey, Son Kart, Bluff, Çiz & Tahmin Et ve Quiz Arena.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppTheme.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 16,
-                        color: AppTheme.info,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),

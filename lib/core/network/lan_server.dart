@@ -157,10 +157,11 @@ class LanRoomServer {
   }
 
   Future<void> stop() async {
-    for (final ws in _sockets.values) {
+    final sockets = _sockets.values.toList();
+    _sockets.clear();
+    for (final ws in sockets) {
       await ws.close();
     }
-    _sockets.clear();
     await _server?.close(force: true);
     _server = null;
   }

@@ -3,12 +3,15 @@ import 'core/models/game_info.dart';
 import 'core/models/player.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme/app_theme.dart';
+import 'features/avalon/avalon_screen.dart';
+import 'features/celebrity_guess/celebrity_guess_screen.dart';
 import 'features/charades/charades_screen.dart';
 import 'features/closest_guess/closest_guess_screen.dart';
 import 'features/forehead_guess/forehead_guess_screen.dart';
 import 'features/hub/game_hub_screen.dart';
 import 'features/lobby/lobby_screen.dart';
 import 'features/most_likely/most_likely_screen.dart';
+import 'features/one_night/one_night_screen.dart';
 import 'features/spy_who/spy_who_screen.dart';
 import 'features/taboo/taboo_screen.dart';
 import 'features/truth_or_dare/truth_or_dare_screen.dart';
@@ -128,6 +131,18 @@ class _HubFlowState extends State<_HubFlow> {
                 onSwitchGame: switchGame,
               ),
             GameType.vampireVillager => VampireVillagerScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.oneNight => OneNightScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.avalon => AvalonScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.celebrityGuess => CelebrityGuessScreen(
                 group: group,
                 onSwitchGame: switchGame,
               ),
