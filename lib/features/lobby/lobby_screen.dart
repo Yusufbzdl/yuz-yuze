@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:math';
 import '../../core/models/game_info.dart';
 import '../../core/models/player.dart';
 import '../../core/services/storage_service.dart';
@@ -30,6 +31,7 @@ class LobbyScreen extends StatefulWidget {
 class _LobbyScreenState extends State<LobbyScreen> {
   late List<PlayerGroup> _groups;
   String? _activeGroupId;
+  final Random _random = Random();
 
   @override
   void initState() {
@@ -71,10 +73,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => GroupEditorSheet(
-        storage: widget.storage,
-        initialGroup: group,
-      ),
+      builder: (_) =>
+          GroupEditorSheet(storage: widget.storage, initialGroup: group),
     );
     if (saved != null) {
       setState(() {
@@ -87,6 +87,94 @@ class _LobbyScreenState extends State<LobbyScreen> {
   Future<void> _deleteGroup(PlayerGroup group) async {
     await widget.storage.deleteGroup(group.id);
     setState(_reloadGroups);
+  }
+
+  void _showSurpriseGame(PlayerGroup? active) {
+    final playerCount = active?.players.length ?? 1;
+    final compatible = mvpGames
+        .where(
+          (game) => playerCount == 1
+              ? game.supportsSolo
+              : game.supportsPlayerCount(playerCount),
+        )
+        .toList();
+
+    if (compatible.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Bu grup için uygun bir oyun bulunamadı.'),
+        ),
+      );
+      return;
+    }
+
+    final game = compatible[_random.nextInt(compatible.length)];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.cardDark,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.borderDark,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: GameCoverImage(
+                imageUrl: game.coverImageUrl,
+                fallbackIcon: game.icon,
+                accentColor: game.accentColor,
+                height: 150,
+                borderRadius: BorderRadius.zero,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Sürpriz seçilim: ${game.title}',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              game.description,
+              style: const TextStyle(
+                color: AppTheme.textSecondary,
+                height: 1.35,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 14),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.of(context).pop();
+                if (active != null) {
+                  widget.onStartWithGroup(active);
+                } else {
+                  _openGroupEditor();
+                }
+              },
+              icon: const Icon(Icons.shuffle_rounded),
+              label: const Text('Oyun Seçimine Git'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -159,46 +247,55 @@ class _LobbyScreenState extends State<LobbyScreen> {
             const SizedBox(height: 18),
 
             // 3 Hızlı Mod Kartı
-            Row(
-              children: [
-                Expanded(
-                  child: _ModeQuickCard(
-                    title: 'Tek Başına',
-                    subtitle: '${soloGames.length} Solo/Bot',
-                    icon: Icons.person_rounded,
-                    color: AppTheme.secondary,
-                    onTap: _startSoloMode,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _ModeQuickCard(
-                    title: 'Arkadaşlarla',
-                    subtitle: '${mvpGames.length} Tek Tel',
-                    icon: Icons.groups_rounded,
-                    color: AppTheme.primary,
-                    onTap: active == null
-                        ? () => _openGroupEditor()
-                        : () => widget.onStartWithGroup(active),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _ModeQuickCard(
-                    title: 'Online / Wi-Fi',
-                    subtitle: '${lanGames.length} Çoklu Tel',
-                    icon: Icons.public_rounded,
-                    color: AppTheme.info,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const LanLobbyScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final gap = constraints.maxWidth < 380 ? 6.0 : 10.0;
+                final cardWidth = (constraints.maxWidth - (gap * 2)) / 3;
+                return Row(
+                  children: [
+                    SizedBox(
+                      width: cardWidth,
+                      child: _ModeQuickCard(
+                        title: 'Tek Başına',
+                        subtitle: '${soloGames.length} Solo/Bot',
+                        icon: Icons.person_rounded,
+                        color: AppTheme.secondary,
+                        onTap: _startSoloMode,
+                      ),
+                    ),
+                    SizedBox(width: gap),
+                    SizedBox(
+                      width: cardWidth,
+                      child: _ModeQuickCard(
+                        title: 'Arkadaşlarla',
+                        subtitle: '${mvpGames.length} Tek Tel',
+                        icon: Icons.groups_rounded,
+                        color: AppTheme.primary,
+                        onTap: active == null
+                            ? () => _openGroupEditor()
+                            : () => widget.onStartWithGroup(active),
+                      ),
+                    ),
+                    SizedBox(width: gap),
+                    SizedBox(
+                      width: cardWidth,
+                      child: _ModeQuickCard(
+                        title: 'Online / Wi-Fi',
+                        subtitle: '${lanGames.length} Çoklu Tel',
+                        icon: Icons.public_rounded,
+                        color: AppTheme.info,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const LanLobbyScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 18),
 
@@ -327,6 +424,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            IconButton.filledTonal(
+                              tooltip: 'Sürpriz Oyun',
+                              onPressed: () => _showSurpriseGame(active),
+                              icon: const Icon(Icons.shuffle_rounded),
+                            ),
                           ],
                         ),
                       ],
@@ -344,7 +447,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
               children: [
                 Text(
                   'Tek Telefon Oyunları (${mvpGames.length})',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 TextButton(
                   onPressed: active == null
@@ -366,8 +472,8 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   return GestureDetector(
                     onTap: active == null
                         ? (game.supportsSolo
-                            ? _startSoloMode
-                            : () => _openGroupEditor())
+                              ? _startSoloMode
+                              : () => _openGroupEditor())
                         : () => widget.onStartWithGroup(active),
                     child: Container(
                       width: 210,
@@ -453,7 +559,10 @@ class _LobbyScreenState extends State<LobbyScreen> {
               children: [
                 Text(
                   'Online / Wi-Fi Oyunları (${lanGames.length})',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 TextButton(
                   onPressed: () {
@@ -575,7 +684,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.info.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: AppTheme.info.withValues(alpha: 0.5),
+                  ),
                   color: AppTheme.cardDark,
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -790,10 +901,7 @@ class _ModeQuickCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              color.withValues(alpha: 0.22),
-              AppTheme.cardDark,
-            ],
+            colors: [color.withValues(alpha: 0.22), AppTheme.cardDark],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
