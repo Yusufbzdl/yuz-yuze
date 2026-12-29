@@ -1,3 +1,5 @@
+import 'dart:math';
+
 /// Klasik SOS oyun motoru (5x5, 6x6 veya 7x7).
 /// Her tur S veya O konulur; yeni S-O-S yapan +1 puan alır ve tekrar oynar.
 class SosEngine {
@@ -79,6 +81,26 @@ class SosEngine {
       }
     }
     return count;
+  }
+
+  /// Solo Bot için SOS oluşturan hamleyi veya rastgele boş hücreyi seçer.
+  (int index, String letter)? pickBotMove() {
+    final empty = [
+      for (var i = 0; i < board.length; i++)
+        if (board[i].isEmpty) i,
+    ];
+    if (empty.isEmpty) return null;
+
+    for (final idx in empty) {
+      for (final l in ['S', 'O']) {
+        board[idx] = l;
+        final gained = _countNewSos(idx, l);
+        board[idx] = '';
+        if (gained > 0) return (idx, l);
+      }
+    }
+    final pick = empty[Random().nextInt(empty.length)];
+    return (pick, Random().nextBool() ? 'S' : 'O');
   }
 
   Map<String, dynamic> toJson({

@@ -7,8 +7,8 @@ import '../../core/widgets/network_visuals.dart';
 import '../lan_lobby/lan_lobby_screen.dart';
 import 'group_editor_sheet.dart';
 
-/// Hızlı Başlangıç (Lobi) ekranı.
-/// Zorunlu üyelik olmadan 30 saniyeden kısa sürede ilk oyuna geçiş sağlar.
+/// 3 Ana Oyun Modlu (Tek Başına · Yanındaki Arkadaşlarla · Online Aktif Oyuncular)
+/// Modern Ana Lobi Ekranı.
 class LobbyScreen extends StatefulWidget {
   final StorageService storage;
   final bool lowAnimationMode;
@@ -53,6 +53,16 @@ class _LobbyScreenState extends State<LobbyScreen> {
     );
   }
 
+  void _startSoloMode() {
+    final soloGroup = PlayerGroup(
+      id: 'solo_quick',
+      name: 'Tek Başına (Solo)',
+      players: const [Player(id: 'solo_p1', name: 'Sen')],
+      updatedAt: DateTime.now(),
+    );
+    widget.onStartWithGroup(soloGroup);
+  }
+
   Future<void> _openGroupEditor({PlayerGroup? group}) async {
     final saved = await showModalBottomSheet<PlayerGroup>(
       context: context,
@@ -83,11 +93,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
   Widget build(BuildContext context) {
     final active = _activeGroup;
     final totalGames = mvpGames.length + lanGames.length;
+    final soloGames = mvpGames.where((g) => g.supportsSolo).toList();
 
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 28),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
           children: [
             // Üst Bar
             Row(
@@ -147,6 +158,50 @@ class _LobbyScreenState extends State<LobbyScreen> {
             ),
             const SizedBox(height: 18),
 
+            // 3 Hızlı Mod Kartı
+            Row(
+              children: [
+                Expanded(
+                  child: _ModeQuickCard(
+                    title: 'Tek Başına',
+                    subtitle: '${soloGames.length} Solo/Bot',
+                    icon: Icons.person_rounded,
+                    color: AppTheme.secondary,
+                    onTap: _startSoloMode,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _ModeQuickCard(
+                    title: 'Arkadaşlarla',
+                    subtitle: '${mvpGames.length} Tek Tel',
+                    icon: Icons.groups_rounded,
+                    color: AppTheme.primary,
+                    onTap: active == null
+                        ? () => _openGroupEditor()
+                        : () => widget.onStartWithGroup(active),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _ModeQuickCard(
+                    title: 'Online / Wi-Fi',
+                    subtitle: '${lanGames.length} Çoklu Tel',
+                    icon: Icons.public_rounded,
+                    color: AppTheme.info,
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LanLobbyScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+
             // Görsel Hero Banner + Tek Telefon Başlat
             Container(
               decoration: BoxDecoration(
@@ -167,7 +222,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                             'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=1000&q=75',
                         fallbackIcon: Icons.celebration_rounded,
                         accentColor: AppTheme.primary,
-                        height: 135,
+                        height: 130,
                         borderRadius: BorderRadius.zero,
                       ),
                       Positioned(
@@ -187,21 +242,21 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Text(
-                                'TEK TELEFON · PASS & PLAY',
+                                'YÜZ YÜZE & SOLO OYUN KUTUSU',
                                 style: TextStyle(
                                   color: Colors.black,
                                   fontWeight: FontWeight.w900,
-                                  fontSize: 11,
+                                  fontSize: 10.5,
                                 ),
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               active == null
-                                  ? '30 saniyede masayı kur, hemen başla'
+                                  ? '30 saniyede masayı kur veya tek başına oyna'
                                   : 'Aktif Grup: ${active.name} (${active.players.length} kişi)',
                               style: const TextStyle(
-                                fontSize: 18,
+                                fontSize: 17,
                                 fontWeight: FontWeight.w900,
                                 color: Colors.white,
                               ),
@@ -245,7 +300,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           const SizedBox(height: 14),
                         ] else ...[
                           const Text(
-                            'İnternet gerekmez. Vampir Köylü, Bir Gece Kurt Adam, Avalon, Ünlü Kim?, Tabu ve daha fazlası tek telefonda.',
+                            'İster tek başına Bot’a karşı, ister yanındaki arkadaşlarınla tek telefonda, ister Wi-Fi / Online odada oyna.',
                             style: TextStyle(
                               fontSize: 13,
                               color: AppTheme.textSecondary,
@@ -253,20 +308,26 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           ),
                           const SizedBox(height: 14),
                         ],
-                        ElevatedButton.icon(
-                          onPressed: active == null
-                              ? () => _openGroupEditor()
-                              : () => widget.onStartWithGroup(active),
-                          icon: Icon(
-                            active == null
-                                ? Icons.group_add_rounded
-                                : Icons.play_arrow_rounded,
-                          ),
-                          label: Text(
-                            active == null
-                                ? 'Oyuncu Grubu Oluştur'
-                                : '${mvpGames.length} Oyunu Gör ve Başla',
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: active == null
+                                    ? () => _openGroupEditor()
+                                    : () => widget.onStartWithGroup(active),
+                                icon: Icon(
+                                  active == null
+                                      ? Icons.group_add_rounded
+                                      : Icons.play_arrow_rounded,
+                                ),
+                                label: Text(
+                                  active == null
+                                      ? 'Oyuncu / Grup Ekle'
+                                      : '${mvpGames.length} Oyunu Gör ve Başla',
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -277,7 +338,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
             const SizedBox(height: 22),
 
-            // Öne Çıkanlar Vitrini (Tüm 12 Tek Telefon Oyunu)
+            // Tek Telefon Oyunları Vitrini (20 Oyun)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -285,11 +346,12 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   'Tek Telefon Oyunları (${mvpGames.length})',
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                 ),
-                if (active != null)
-                  TextButton(
-                    onPressed: () => widget.onStartWithGroup(active),
-                    child: const Text('Tümünü Gör'),
-                  ),
+                TextButton(
+                  onPressed: active == null
+                      ? _startSoloMode
+                      : () => widget.onStartWithGroup(active),
+                  child: const Text('Tümünü Gör'),
+                ),
               ],
             ),
             const SizedBox(height: 10),
@@ -303,7 +365,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   final game = mvpGames[i];
                   return GestureDetector(
                     onTap: active == null
-                        ? () => _openGroupEditor()
+                        ? (game.supportsSolo
+                            ? _startSoloMode
+                            : () => _openGroupEditor())
                         : () => widget.onStartWithGroup(active),
                     child: Container(
                       width: 210,
@@ -335,7 +399,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                game.category.label,
+                                game.supportsSolo
+                                    ? 'SOLO / GRUP'
+                                    : game.category.label,
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -381,7 +447,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
             const SizedBox(height: 22),
 
-            // Online / Wi-Fi Oda Oyunları Vitrini (8 Oyun)
+            // Online / Wi-Fi Oda Oyunları Vitrini (11 Oyun)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -397,7 +463,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       ),
                     );
                   },
-                  child: const Text('Oda Kur / Katıl'),
+                  child: const Text('Aktif Lobiyi Aç'),
                 ),
               ],
             ),
@@ -422,7 +488,9 @@ class _LobbyScreenState extends State<LobbyScreen> {
                       width: 195,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: AppTheme.info.withValues(alpha: 0.4)),
+                        border: Border.all(
+                          color: AppTheme.info.withValues(alpha: 0.4),
+                        ),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Stack(
@@ -448,7 +516,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: const Text(
-                                'WI-FI / ONLINE',
+                                'ONLINE / WI-FI',
                                 style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w900,
@@ -554,7 +622,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Aynı Wi-Fi’da Oda Kur / Katıl: Okey, Son Kart, Bluff, XOX, SOS, Amiral Battı, Çiz & Tahmin Et, Quiz Arena.',
+                              'Aktif online oyuncularla eşleş veya aynı Wi-Fi’da Oda Kur: Okey, Pişti, Son Kart, Bluff, XOX, SOS, 4’lü Sıra, Amiral Battı, Quiz Arena.',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: AppTheme.textSecondary,
@@ -582,13 +650,13 @@ class _LobbyScreenState extends State<LobbyScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'Kayıtlı Gruplar',
+                  'Kayıtlı Gruplar & Profiller',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
                 ),
                 TextButton.icon(
                   onPressed: () => _openGroupEditor(),
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Yeni Grup'),
+                  label: const Text('Yeni Ekle'),
                 ),
               ],
             ),
@@ -598,7 +666,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: const Text(
-                    'Henüz kayıtlı grup yok. Bir kez isimleri eklediğinde avatarlarıyla burada saklanır.',
+                    'Henüz kayıtlı grup yok. Tek kişi (Solo) veya arkadaş grubu eklediğinde avatarlarıyla burada saklanır.',
                     style: TextStyle(color: AppTheme.textSecondary),
                   ),
                 ),
@@ -639,7 +707,13 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                   ? AppTheme.primary
                                   : AppTheme.textSecondary,
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 10),
+                            if (group.players.isNotEmpty)
+                              PlayerAvatar(
+                                name: group.players.first.name,
+                                size: 34,
+                              ),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -651,7 +725,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                                       fontSize: 15,
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 2),
                                   Text(
                                     group.players.map((p) => p.name).join(', '),
                                     style: const TextStyle(
@@ -685,6 +759,68 @@ class _LobbyScreenState extends State<LobbyScreen> {
                   ),
                 );
               }),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ModeQuickCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ModeQuickCard({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              color.withValues(alpha: 0.22),
+              AppTheme.cardDark,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 26),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: color,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ],
         ),
       ),

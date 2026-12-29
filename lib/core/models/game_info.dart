@@ -80,6 +80,7 @@ class GameInfo {
   final Color accentColor;
   final String modeTag;
   final String coverImageUrl;
+  final bool supportsSolo;
 
   const GameInfo({
     required this.type,
@@ -95,6 +96,7 @@ class GameInfo {
     required this.accentColor,
     required this.modeTag,
     required this.coverImageUrl,
+    this.supportsSolo = false,
   });
 
   bool supportsPlayerCount(int count) =>
@@ -222,15 +224,16 @@ const List<GameInfo> mvpGames = [
     description:
         'Gerçek ünlü ve tarihi kişiliklerin fotoğrafları ve Wikipedia ipuçlarıyla kim olduğunu ilk sen bil!',
     category: GameCategory.triviaGuess,
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 20,
     duration: GameDuration.short,
     energy: GameEnergy.lively,
     icon: Icons.auto_awesome_rounded,
     accentColor: Color(0xFFEC4899),
-    modeTag: 'Tek Telefon · 2+ kişi',
+    modeTag: 'Tek Kişi / Grup · 1+ kişi',
     coverImageUrl:
         'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&q=70',
+    supportsSolo: true,
   ),
   GameInfo(
     type: GameType.taboo,
@@ -324,32 +327,34 @@ const List<GameInfo> mvpGames = [
     description:
         'İlginç sayısal sorulara gizlice tahmin gir, gerçek cevaba en yakın olan puanları toplasın.',
     category: GameCategory.triviaGuess,
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 20,
     duration: GameDuration.short,
     energy: GameEnergy.calm,
     icon: Icons.straighten_rounded,
     accentColor: Color(0xFF06B6D4),
-    modeTag: 'Tek Telefon · 2+ kişi',
+    modeTag: 'Tek Kişi / Grup · 1+ kişi',
     coverImageUrl:
         'https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=800&q=70',
+    supportsSolo: true,
   ),
   GameInfo(
     type: GameType.xox,
     title: 'XOX (Tic-Tac-Toe)',
     subtitle: '3×3 & 4×4 · Bot veya 2 Kişi',
     description:
-        'Klasik XOX! İster yanındaki arkadaşınla, ister akıllı Bot’a karşı tek telefonda oyna.',
+        'Klasik XOX! İster yanındaki arkadaşınla, ister akıllı Bot’a karşı tek başına oyna.',
     category: GameCategory.classicBoard,
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 20,
     duration: GameDuration.short,
     energy: GameEnergy.calm,
     icon: Icons.close_rounded,
     accentColor: Color(0xFF10B981),
-    modeTag: 'Tek Telefon · 1–2 kişi',
+    modeTag: 'Solo (Bot) / 2 Kişi',
     coverImageUrl:
         'https://images.unsplash.com/photo-1611996575749-79a3a250f948?auto=format&fit=crop&w=800&q=70',
+    supportsSolo: true,
   ),
   GameInfo(
     type: GameType.sos,
@@ -358,15 +363,16 @@ const List<GameInfo> mvpGames = [
     description:
         'Her tur S veya O koy; S-O-S üçlüsü yapan +1 puan alır ve tekrar oynama hakkı kazanır!',
     category: GameCategory.classicBoard,
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 20,
     duration: GameDuration.short,
     energy: GameEnergy.lively,
     icon: Icons.grid_3x3_rounded,
     accentColor: Color(0xFFF59E0B),
-    modeTag: 'Tek Telefon · 2 kişi',
+    modeTag: 'Solo (Bot) / 2 Kişi',
     coverImageUrl:
         'https://images.unsplash.com/photo-1522069213448-443a614da9b6?auto=format&fit=crop&w=800&q=70',
+    supportsSolo: true,
   ),
   GameInfo(
     type: GameType.bombPass,
@@ -443,15 +449,16 @@ const List<GameInfo> mvpGames = [
     description:
         'Taşları sütunlara bırak, yatay, dikey veya çapraz 4’lü sırayı ilk sen tamamla!',
     category: GameCategory.classicBoard,
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 20,
     duration: GameDuration.short,
     energy: GameEnergy.calm,
     icon: Icons.view_column_rounded,
     accentColor: Color(0xFF3B82F6),
-    modeTag: 'Tek Telefon · 1–2 kişi',
+    modeTag: 'Solo (Bot) / 2 Kişi',
     coverImageUrl:
         'https://images.unsplash.com/photo-1553481187-be93c21490a9?auto=format&fit=crop&w=800&q=70',
+    supportsSolo: true,
   ),
   GameInfo(
     type: GameType.hangman,
@@ -460,15 +467,16 @@ const List<GameInfo> mvpGames = [
     description:
         '6 hata hakkı dolmadan gizli Türkçe kelimeyi harf harf tahmin et!',
     category: GameCategory.partyWord,
-    minPlayers: 2,
+    minPlayers: 1,
     maxPlayers: 20,
     duration: GameDuration.short,
     energy: GameEnergy.calm,
     icon: Icons.spellcheck_rounded,
     accentColor: Color(0xFF14B8A6),
-    modeTag: 'Tek Telefon · 2+ kişi',
+    modeTag: 'Tek Kişi / Grup · 1+ kişi',
     coverImageUrl:
         'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=70',
+    supportsSolo: true,
   ),
 ];
 

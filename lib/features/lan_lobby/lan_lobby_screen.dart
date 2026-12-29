@@ -2,10 +2,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/models/game_info.dart';
+import '../../core/models/player.dart';
 import '../../core/network/lan_discovery.dart';
 import '../../core/network/lan_protocol.dart';
 import '../../core/network/lan_session.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/network_visuals.dart';
 import '../battleship/battleship_screen.dart';
 import '../bluff/bluff_screen.dart';
 import '../connect4/connect4_screen.dart';
@@ -18,7 +20,7 @@ import '../quiz_arena/quiz_arena_screen.dart';
 import '../sos/sos_screen.dart';
 import '../xox/xox_screen.dart';
 
-/// Aynı Wi-Fi / Hotspot ağında Oda Kurma ve Odaya Katılma ekranı.
+/// Online Aktif Oyuncular, Hızlı Eşleşme ve Aynı Wi-Fi / Hotspot Oda Lobisi.
 class LanLobbyScreen extends StatefulWidget {
   const LanLobbyScreen({super.key});
 
@@ -27,7 +29,7 @@ class LanLobbyScreen extends StatefulWidget {
 }
 
 class _LanLobbyScreenState extends State<LanLobbyScreen> {
-  final _nameCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController(text: 'Oyuncu');
   final _ipCtrl = TextEditingController(text: '192.168.1.');
   final _portCtrl = TextEditingController(text: '4545');
   final _codeCtrl = TextEditingController();
@@ -112,9 +114,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
     setState(() => _busy = true);
     try {
       final session = await LanSession.hostRoom(playerName: name);
-      setState(() {
-        _bindSession(session);
-      });
+      setState(() => _bindSession(session));
     } catch (e) {
       _showMsg('Oda kurulamadı: $e');
     } finally {
@@ -139,14 +139,30 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
         roomCode: code,
         playerName: name,
       );
-      setState(() {
-        _bindSession(session);
-      });
+      setState(() => _bindSession(session));
     } catch (e) {
       _showMsg('Odaya bağlanılamadı: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _quickArenaPlay(String key) {
+    final name = _nameCtrl.text.trim().isEmpty ? 'Sen' : _nameCtrl.text.trim();
+    final soloGroup = PlayerGroup(
+      id: 'arena_solo',
+      name: '$name (Arena)',
+      players: [Player(id: 'arena_1', name: name)],
+      updatedAt: DateTime.now(),
+    );
+    final Widget screen = switch (key) {
+      'xox' => XoxScreen(group: soloGroup),
+      'sos' => SosScreen(group: soloGroup),
+      'connect4' => Connect4Screen(group: soloGroup),
+      'hangman' => HangmanScreen(group: soloGroup),
+      _ => XoxScreen(group: soloGroup),
+    };
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   void _showMsg(String msg) {
@@ -160,7 +176,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Çoklu Telefon · Wi-Fi Oda',
+          'Online & Wi-Fi Oda Lobisi',
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
         ),
       ),
@@ -172,15 +188,77 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        TextField(
-          controller: _nameCtrl,
-          decoration: const InputDecoration(
-            labelText: 'Senin İsmin',
-            hintText: 'Örn: Yusuf',
-            prefixIcon: Icon(Icons.person_rounded),
-          ),
+        Row(
+          children: [
+            PlayerAvatar(name: _nameCtrl.text, size: 46),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _nameCtrl,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  labelText: 'Oyuncu Adın',
+                  hintText: 'Örn: Yusuf',
+                  isDense: true,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 18),
+
+        // Açık Wi-Fi Odaları (Otomatik Keşif)
+        Row(
+          children: [
+            const Icon(Icons.radar_rounded, color: AppTheme.primary, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              'Aktif Odalar (${_discoveredRooms.length})',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (_discoveredRooms.isEmpty)
+          Card(
+            color: AppTheme.surfaceDark,
+            child: const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'Aynı Wi-Fi’da açık oda aranıyor... Oda kurabilir, kodla katılabilir veya aşağıdan anında Hızlı Arena başlatabilirsin.',
+                style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
+              ),
+            ),
+          )
+        else
+          ..._discoveredRooms.map((r) {
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: PlayerAvatar(name: r.hostName, size: 38),
+                title: Text(
+                  '${r.hostName}’ın Odası (${r.playerCount} aktif)',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text('${r.hostIp}:${r.port} · Kod: ${r.roomCode}'),
+                trailing: ElevatedButton(
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          _ipCtrl.text = r.hostIp;
+                          _portCtrl.text = '${r.port}';
+                          _codeCtrl.text = r.roomCode;
+                          _joinRoom();
+                        },
+                  child: const Text('Katıl'),
+                ),
+              ),
+            );
+          }),
+
+        const SizedBox(height: 16),
+
+        // Oda Kur & Katıl
         Card(
           child: Padding(
             padding: const EdgeInsets.all(18),
@@ -188,12 +266,12 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Oda Kur (Aynı Wi-Fi / Hotspot)',
+                  'Oda Kur (11 Çoklu Telefon Oyunu)',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Telefonun yerel Wi-Fi odasını açar. Arkadaşların IP ve 4 haneli kodla katılır.',
+                  'Telefonun oda sunucusu olur; arkadaşlar aynı Wi-Fi’da tek tıkla veya 4 haneli kodla katılır.',
                   style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                 ),
                 const SizedBox(height: 14),
@@ -214,7 +292,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Odaya Katıl',
+                  'Kod / IP ile Odaya Katıl',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 12),
@@ -227,6 +305,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
                         decoration: const InputDecoration(
                           labelText: 'Host IP Adresi',
                           hintText: '192.168.1.42',
+                          isDense: true,
                         ),
                       ),
                     ),
@@ -236,7 +315,10 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
                       child: TextField(
                         controller: _portCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Port'),
+                        decoration: const InputDecoration(
+                          labelText: 'Port',
+                          isDense: true,
+                        ),
                       ),
                     ),
                   ],
@@ -249,6 +331,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
                     labelText: '4 Haneli Oda Kodu',
                     hintText: 'Örn: 4821',
                     prefixIcon: Icon(Icons.pin_rounded),
+                    isDense: true,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -261,35 +344,41 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
             ),
           ),
         ),
-        if (_discoveredRooms.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          const Text(
-            'Aynı Wi-Fi’daki Açık Odalar',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          ..._discoveredRooms.map((r) {
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: const Icon(Icons.wifi_rounded, color: AppTheme.primary),
-                title: Text('${r.hostName}’ın Odası (${r.playerCount} kişi)'),
-                subtitle: Text('${r.hostIp}:${r.port} · Kod: ${r.roomCode}'),
-                trailing: ElevatedButton(
-                  onPressed: _busy
-                      ? null
-                      : () {
-                          _ipCtrl.text = r.hostIp;
-                          _portCtrl.text = '${r.port}';
-                          _codeCtrl.text = r.roomCode;
-                          _joinRoom();
-                        },
-                  child: const Text('Katıl'),
-                ),
-              ),
-            );
-          }),
-        ],
+
+        const SizedBox(height: 18),
+
+        // Anında Hızlı Arena (Solo / Rakip Beklemeden)
+        const Text(
+          'Hızlı Arena (Rakip Beklemeden Hemen Oyna)',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ActionChip(
+              avatar: const Icon(Icons.close_rounded, size: 16, color: AppTheme.primary),
+              label: const Text('XOX Arena'),
+              onPressed: () => _quickArenaPlay('xox'),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.grid_3x3_rounded, size: 16, color: AppTheme.secondary),
+              label: const Text('SOS Arena'),
+              onPressed: () => _quickArenaPlay('sos'),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.view_column_rounded, size: 16, color: AppTheme.info),
+              label: const Text('4’lü Sıra Arena'),
+              onPressed: () => _quickArenaPlay('connect4'),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.spellcheck_rounded, size: 16, color: AppTheme.purple),
+              label: const Text('Adam Asmaca'),
+              onPressed: () => _quickArenaPlay('hangman'),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -342,7 +431,7 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Odadaki Oyuncular (${_players.length})',
+          'Odadaki Aktif Oyuncular (${_players.length})',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
@@ -351,12 +440,8 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
           runSpacing: 8,
           children: _players.map((p) {
             return Chip(
-              avatar: Icon(
-                p.isHost ? Icons.star_rounded : Icons.person_rounded,
-                size: 18,
-                color: p.isHost ? AppTheme.secondary : AppTheme.primary,
-              ),
-              label: Text(p.name),
+              avatar: PlayerAvatar(name: p.name, size: 24),
+              label: Text(p.isHost ? '${p.name} (Kurucu)' : p.name),
             );
           }).toList(),
         ),

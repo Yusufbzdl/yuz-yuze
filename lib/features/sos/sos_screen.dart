@@ -27,6 +27,7 @@ class SosScreen extends StatefulWidget {
 class _SosScreenState extends State<SosScreen> {
   SosEngine _engine = SosEngine(size: 5);
   String _selectedLetter = 'S';
+  bool _vsBot = false;
 
   Map<String, dynamic>? _netState;
   StreamSubscription<({String playerId, Map<String, dynamic> action})>?
@@ -38,6 +39,9 @@ class _SosScreenState extends State<SosScreen> {
   @override
   void initState() {
     super.initState();
+    if (!_isOnline && widget.group!.players.length <= 1) {
+      _vsBot = true;
+    }
     if (_isOnline) {
       final s = widget.session!;
       _stateSub = s.onGameState.listen((st) {
@@ -156,15 +160,39 @@ class _SosScreenState extends State<SosScreen> {
     );
   }
 
+  void _triggerBotIfNeeded() {
+    if (!_vsBot || _engine.finished || _engine.turnIndex != 1) return;
+    Future.delayed(const Duration(milliseconds: 350), () {
+      if (!mounted || _engine.finished || _engine.turnIndex != 1) return;
+      final move = _engine.pickBotMove();
+      if (move != null) {
+        _engine.playAt(move.$1, move.$2);
+        setState(() {});
+        _triggerBotIfNeeded(); // Bot SOS yaptıysa tekrar oynar!
+      }
+    });
+  }
+
   Widget _buildLocal() {
     final p0 = widget.group!.players.first.name;
-    final p1 = widget.group!.players.length > 1
-        ? widget.group!.players[1].name
-        : 'Oyuncu 2';
+    final p1 = _vsBot
+        ? 'Bot'
+        : (widget.group!.players.length > 1
+            ? widget.group!.players[1].name
+            : 'Oyuncu 2');
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('SOS', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          TextButton(
+            onPressed: () => setState(() {
+              _vsBot = !_vsBot;
+              _engine.reset();
+            }),
+            child: Text(_vsBot ? '2 Kişi Oyna' : 'Bot’a Karşı'),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -193,12 +221,13 @@ class _SosScreenState extends State<SosScreen> {
               winnerText: _engine.score0 == _engine.score1
                   ? 'Berabere!'
                   : '${_engine.score0 > _engine.score1 ? p0 : p1} Kazandı!',
-              canTap: !_engine.finished,
+              canTap: !_engine.finished && (!(_vsBot && _engine.turnIndex == 1)),
               onTapCell: (i) {
                 final res = _engine.playAt(i, _selectedLetter);
                 if (res >= 0) {
                   HapticFeedback.lightImpact();
                   setState(() {});
+                  _triggerBotIfNeeded();
                 }
               },
             ),

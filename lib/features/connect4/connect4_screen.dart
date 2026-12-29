@@ -38,6 +38,9 @@ class _Connect4ScreenState extends State<Connect4Screen> {
   @override
   void initState() {
     super.initState();
+    if (!_isOnline && widget.group!.players.length <= 1) {
+      _vsBot = true;
+    }
     if (_isOnline) {
       final s = widget.session!;
       _stateSub = s.onGameState.listen((st) {

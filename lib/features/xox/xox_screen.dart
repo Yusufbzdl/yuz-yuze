@@ -40,6 +40,9 @@ class _XoxScreenState extends State<XoxScreen> {
   @override
   void initState() {
     super.initState();
+    if (!_isOnline && widget.group!.players.length <= 1) {
+      _vsBot = true;
+    }
     if (_isOnline) {
       final s = widget.session!;
       _stateSub = s.onGameState.listen((st) {

@@ -174,7 +174,7 @@ void main() {
     expect(xox.winner, 'X');
   });
 
-  test('SosEngine awards point and keeps turn on SOS formation', () {
+  test('SosEngine awards point and keeps turn on SOS formation + bot move', () {
     final sos = SosEngine(size: 5);
     expect(sos.playAt(0, 'S'), 0); // P0
     expect(sos.turnIndex, 1);
@@ -183,6 +183,10 @@ void main() {
     expect(sos.playAt(1, 'O'), 1); // P0 -> 0-1-2 SOS!
     expect(sos.score0, 1);
     expect(sos.turnIndex, 0); // Sıra P0'da kalır!
+
+    // Bot hamlesi boş hücre seçebilmeli
+    final botMove = sos.pickBotMove();
+    expect(botMove, isNotNull);
   });
 
   test('Connect4Engine drops pieces to bottom and detects 4-in-a-row', () {
@@ -283,13 +287,16 @@ void main() {
     expect(find.text('GİZLİ ROL: VAMPİR'), findsNothing);
   });
 
-  testWidgets('App launches directly into Lobby with 20 local + 11 online games', (tester) async {
+  testWidgets('App launches directly into Lobby with Solo, Friends and Online modes', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = await StorageService.create();
     await tester.pumpWidget(YuzYuzeApp(storage: storage));
 
     expect(find.text('Yüz Yüze'), findsOneWidget);
-    expect(find.text('Oyuncu Grubu Oluştur'), findsOneWidget);
+    expect(find.text('Tek Başına'), findsOneWidget);
+    expect(find.text('Arkadaşlarla'), findsOneWidget);
+    expect(find.text('Online / Wi-Fi'), findsOneWidget);
+    expect(find.text('Oyuncu / Grup Ekle'), findsOneWidget);
     expect(find.text('Tek Telefon Oyunları (20)'), findsOneWidget);
 
     await tester.scrollUntilVisible(
