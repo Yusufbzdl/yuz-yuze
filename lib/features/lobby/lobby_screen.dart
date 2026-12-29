@@ -265,7 +265,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                           label: Text(
                             active == null
                                 ? 'Oyuncu Grubu Oluştur'
-                                : '12 Oyunu Gör ve Başla',
+                                : '${mvpGames.length} Oyunu Gör ve Başla',
                           ),
                         ),
                       ],
@@ -381,6 +381,119 @@ class _LobbyScreenState extends State<LobbyScreen> {
 
             const SizedBox(height: 22),
 
+            // Online / Wi-Fi Oda Oyunları Vitrini (8 Oyun)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Online / Wi-Fi Oyunları (${lanGames.length})',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LanLobbyScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text('Oda Kur / Katıl'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 138,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: lanGames.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) {
+                  final lg = lanGames[i];
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LanLobbyScreen(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      width: 195,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppTheme.info.withValues(alpha: 0.4)),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          GameCoverImage(
+                            imageUrl: lg.coverImageUrl,
+                            fallbackIcon: lg.icon,
+                            accentColor: lg.accentColor,
+                            height: 138,
+                            borderRadius: BorderRadius.zero,
+                          ),
+                          Positioned(
+                            top: 10,
+                            left: 10,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.info.withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'WI-FI / ONLINE',
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 12,
+                            right: 12,
+                            bottom: 10,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  lg.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                Text(
+                                  '${lg.minPlayers}–${lg.maxPlayers} kişi',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.white70,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            const SizedBox(height: 22),
+
             // Çoklu Telefon (Yerel Wi-Fi Oda) Kartı
             InkWell(
               borderRadius: BorderRadius.circular(20),
@@ -441,7 +554,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Aynı Wi-Fi’da Oda Kur / Katıl: 4 Kişilik Okey, Son Kart (UNO), Bluff, Çiz & Tahmin Et, Quiz Arena.',
+                              'Aynı Wi-Fi’da Oda Kur / Katıl: Okey, Son Kart, Bluff, XOX, SOS, Amiral Battı, Çiz & Tahmin Et, Quiz Arena.',
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: AppTheme.textSecondary,

@@ -20,6 +20,7 @@ enum GameEnergy {
 
 enum GameCategory {
   socialDeduction('Sosyal Çıkarım'),
+  classicBoard('Klasik & Masa'),
   partyWord('Parti & Kelime'),
   triviaGuess('Bilgi & Tahmin');
 
@@ -33,6 +34,14 @@ enum GameType {
   oneNight,
   avalon,
   spyWho,
+  codenames,
+  wavelength,
+  xox,
+  sos,
+  connect4,
+  hangman,
+  bombPass,
+  twentyQuestions,
   taboo,
   foreheadGuess,
   mostLikely,
@@ -44,8 +53,14 @@ enum GameType {
 
 enum LanGameType {
   okey,
+  pisti,
   lastCard,
   bluff,
+  xox,
+  sos,
+  connect4,
+  hangman,
+  battleship,
   drawGuess,
   quizArena,
 }
@@ -319,6 +334,142 @@ const List<GameInfo> mvpGames = [
     coverImageUrl:
         'https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=800&q=70',
   ),
+  GameInfo(
+    type: GameType.xox,
+    title: 'XOX (Tic-Tac-Toe)',
+    subtitle: '3×3 & 4×4 · Bot veya 2 Kişi',
+    description:
+        'Klasik XOX! İster yanındaki arkadaşınla, ister akıllı Bot’a karşı tek telefonda oyna.',
+    category: GameCategory.classicBoard,
+    minPlayers: 2,
+    maxPlayers: 20,
+    duration: GameDuration.short,
+    energy: GameEnergy.calm,
+    icon: Icons.close_rounded,
+    accentColor: Color(0xFF10B981),
+    modeTag: 'Tek Telefon · 1–2 kişi',
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1611996575749-79a3a250f948?auto=format&fit=crop&w=800&q=70',
+  ),
+  GameInfo(
+    type: GameType.sos,
+    title: 'SOS',
+    subtitle: '5×5, 6×6, 7×7 strateji tahtası',
+    description:
+        'Her tur S veya O koy; S-O-S üçlüsü yapan +1 puan alır ve tekrar oynama hakkı kazanır!',
+    category: GameCategory.classicBoard,
+    minPlayers: 2,
+    maxPlayers: 20,
+    duration: GameDuration.short,
+    energy: GameEnergy.lively,
+    icon: Icons.grid_3x3_rounded,
+    accentColor: Color(0xFFF59E0B),
+    modeTag: 'Tek Telefon · 2 kişi',
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1522069213448-443a614da9b6?auto=format&fit=crop&w=800&q=70',
+  ),
+  GameInfo(
+    type: GameType.bombPass,
+    title: 'Bom! (Sıcak Patates)',
+    subtitle: 'Rastgele patlayan kelime bombası',
+    description:
+        'Verilen harf ve kategoriden kelime söyleyip telefonu pasla. Bomba elinde patlayan kaybeder!',
+    category: GameCategory.partyWord,
+    minPlayers: 2,
+    maxPlayers: 20,
+    duration: GameDuration.short,
+    energy: GameEnergy.chaos,
+    icon: Icons.bolt_rounded,
+    accentColor: Color(0xFFEF4444),
+    modeTag: 'Tek Telefon · 2+ kişi',
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=70',
+  ),
+  GameInfo(
+    type: GameType.twentyQuestions,
+    title: '20 Soru (Evet / Hayır)',
+    subtitle: '20 soruda gizli kelimeyi bul',
+    description:
+        'Bir kişi gizli kelimeyi tutar, grup yalnızca Evet/Hayır soruları sorarak 20 hakta tahmin eder.',
+    category: GameCategory.triviaGuess,
+    minPlayers: 2,
+    maxPlayers: 20,
+    duration: GameDuration.short,
+    energy: GameEnergy.calm,
+    icon: Icons.help_outline_rounded,
+    accentColor: Color(0xFF8B5CF6),
+    modeTag: 'Tek Telefon · 2+ kişi',
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=70',
+  ),
+  GameInfo(
+    type: GameType.codenames,
+    title: 'Kod Adları (5×5)',
+    subtitle: 'Takımlı ajan & çağrışım oyunu',
+    description:
+        'Kaptanlar gizli renk haritasına bakıp tek kelimelik ipucu verir; suikastçıya basan kaybeder!',
+    category: GameCategory.socialDeduction,
+    minPlayers: 4,
+    maxPlayers: 20,
+    duration: GameDuration.medium,
+    energy: GameEnergy.lively,
+    icon: Icons.grid_view_rounded,
+    accentColor: Color(0xFFEF4444),
+    modeTag: 'Tek Telefon · 4+ kişi (Takımlı)',
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=800&q=70',
+  ),
+  GameInfo(
+    type: GameType.wavelength,
+    title: 'Dalga Boyu (Wavelength)',
+    subtitle: 'Telepati & spektrum tahmini',
+    description:
+        'Medyum gizli hedef noktayı görür ve ipucu verir; grup iki uç arasında doğru noktayı bulur!',
+    category: GameCategory.partyWord,
+    minPlayers: 2,
+    maxPlayers: 20,
+    duration: GameDuration.medium,
+    energy: GameEnergy.calm,
+    icon: Icons.graphic_eq_rounded,
+    accentColor: Color(0xFF8B5CF6),
+    modeTag: 'Tek Telefon · 2+ kişi',
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=70',
+  ),
+  GameInfo(
+    type: GameType.connect4,
+    title: '4’lü Sıra (Connect 4)',
+    subtitle: '7×6 dikey strateji · Bot / 2 Kişi',
+    description:
+        'Taşları sütunlara bırak, yatay, dikey veya çapraz 4’lü sırayı ilk sen tamamla!',
+    category: GameCategory.classicBoard,
+    minPlayers: 2,
+    maxPlayers: 20,
+    duration: GameDuration.short,
+    energy: GameEnergy.calm,
+    icon: Icons.view_column_rounded,
+    accentColor: Color(0xFF3B82F6),
+    modeTag: 'Tek Telefon · 1–2 kişi',
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1553481187-be93c21490a9?auto=format&fit=crop&w=800&q=70',
+  ),
+  GameInfo(
+    type: GameType.hangman,
+    title: 'Adam Asmaca',
+    subtitle: 'Türkçe harf tahmin klasiği',
+    description:
+        '6 hata hakkı dolmadan gizli Türkçe kelimeyi harf harf tahmin et!',
+    category: GameCategory.partyWord,
+    minPlayers: 2,
+    maxPlayers: 20,
+    duration: GameDuration.short,
+    energy: GameEnergy.calm,
+    icon: Icons.spellcheck_rounded,
+    accentColor: Color(0xFF14B8A6),
+    modeTag: 'Tek Telefon · 2+ kişi',
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=70',
+  ),
 ];
 
 /// Çoklu telefon (Aynı Wi-Fi / Yerel Oda) — 5 Oyun.
@@ -392,5 +543,89 @@ const List<LanGameInfo> lanGames = [
     accentColor: Color(0xFFEC4899),
     coverImageUrl:
         'https://images.unsplash.com/photo-1606326608606-aa0b62935f2b?auto=format&fit=crop&w=800&q=70',
+  ),
+  LanGameInfo(
+    type: LanGameType.xox,
+    key: 'xox',
+    title: 'XOX (Online)',
+    subtitle: '3×3 & 4×4 · Karşılıklı Wi-Fi düellosu',
+    description:
+        'İki farklı telefondan gerçek zamanlı XOX kapışması!',
+    minPlayers: 2,
+    maxPlayers: 2,
+    icon: Icons.close_rounded,
+    accentColor: Color(0xFF10B981),
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1611996575749-79a3a250f948?auto=format&fit=crop&w=800&q=70',
+  ),
+  LanGameInfo(
+    type: LanGameType.sos,
+    key: 'sos',
+    title: 'SOS (Online)',
+    subtitle: '5×5 strateji · Gerçek zamanlı',
+    description:
+        'Kendi telefonundan S veya O koy, rakibinden fazla SOS yaparak kazan!',
+    minPlayers: 2,
+    maxPlayers: 2,
+    icon: Icons.grid_3x3_rounded,
+    accentColor: Color(0xFFF59E0B),
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1522069213448-443a614da9b6?auto=format&fit=crop&w=800&q=70',
+  ),
+  LanGameInfo(
+    type: LanGameType.battleship,
+    key: 'battleship',
+    title: 'Amiral Battı (Online)',
+    subtitle: '6×6 gizli filo savaşı',
+    description:
+        'Gemiler iki telefonda da gizli! Sırayla atış yap ve rakibin filosunu ilk sen batır.',
+    minPlayers: 2,
+    maxPlayers: 2,
+    icon: Icons.directions_boat_rounded,
+    accentColor: Color(0xFF06B6D4),
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1500514966906-fe245eea9344?auto=format&fit=crop&w=800&q=70',
+  ),
+  LanGameInfo(
+    type: LanGameType.pisti,
+    key: 'pisti',
+    title: 'Pişti (Online)',
+    subtitle: '52’lik deste · Klasik Türk kart oyunu',
+    description:
+        'Aynı Wi-Fi odasında 2 veya 4 kişi! Vale ve eşleşen kartlarla topla, Pişti ile +10 puan kap!',
+    minPlayers: 2,
+    maxPlayers: 4,
+    icon: Icons.style_outlined,
+    accentColor: Color(0xFFEF4444),
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1529480780361-c8cb81eb5735?auto=format&fit=crop&w=800&q=70',
+  ),
+  LanGameInfo(
+    type: LanGameType.connect4,
+    key: 'connect4',
+    title: '4’lü Sıra (Online)',
+    subtitle: '7×6 dikey strateji düellosu',
+    description:
+        'İki farklı telefondan taş bırak, yatay/dikey/çapraz 4’lü yapan kazanır!',
+    minPlayers: 2,
+    maxPlayers: 2,
+    icon: Icons.view_column_rounded,
+    accentColor: Color(0xFF3B82F6),
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1553481187-be93c21490a9?auto=format&fit=crop&w=800&q=70',
+  ),
+  LanGameInfo(
+    type: LanGameType.hangman,
+    key: 'hangman',
+    title: 'Adam Asmaca (Online)',
+    subtitle: 'Ortak harf tahmin oyunu',
+    description:
+        'Masadaki herkes aynı kelimeye kendi telefonundan harf tahmin ederek ortaklaşa çözer!',
+    minPlayers: 2,
+    maxPlayers: 8,
+    icon: Icons.spellcheck_rounded,
+    accentColor: Color(0xFF14B8A6),
+    coverImageUrl:
+        'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=800&q=70',
   ),
 ];

@@ -208,147 +208,178 @@ class _GameHubScreenState extends State<GameHubScreen> {
               ),
             )
           else
-            ...games.map((game) {
-              final compatible = game.supportsPlayerCount(playerCount);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: compatible
-                      ? () => widget.onSelectGame(game, widget.activeGroup)
-                      : () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '${game.title} için en az ${game.minPlayers}, en fazla ${game.maxPlayers} oyuncu gerekir (şu an $playerCount).',
-                              ),
-                            ),
-                          );
-                        },
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(
-                        color: compatible
-                            ? game.accentColor.withValues(alpha: 0.45)
-                            : AppTheme.borderDark,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Stack(
-                          children: [
-                            GameCoverImage(
-                              imageUrl: game.coverImageUrl,
-                              fallbackIcon: game.icon,
-                              accentColor: game.accentColor,
-                              height: 120,
-                              borderRadius: BorderRadius.zero,
-                            ),
-                            Positioned(
-                              top: 10,
-                              left: 12,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.65),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  game.category.label,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: game.accentColor,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              top: 10,
-                              right: 12,
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.65),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  compatible
-                                      ? Icons.play_arrow_rounded
-                                      : Icons.lock_outline_rounded,
-                                  color: compatible
-                                      ? game.accentColor
-                                      : AppTheme.textSecondary,
-                                  size: 22,
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 14,
-                              right: 14,
-                              bottom: 10,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    game.title,
-                                    style: const TextStyle(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  Text(
-                                    game.subtitle,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                game.description,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  color: AppTheme.textSecondary,
-                                  height: 1.35,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 6,
-                                children: [
-                                  _TagChip(label: game.modeTag),
-                                  _TagChip(label: game.duration.label),
-                                  _TagChip(label: game.energy.label),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final crossAxisCount = constraints.maxWidth >= 720 ? 2 : 1;
+                if (crossAxisCount == 1) {
+                  return Column(
+                    children: games
+                        .map((g) => Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: _buildGameCard(g, playerCount),
+                            ))
+                        .toList(),
+                  );
+                }
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 14,
+                    childAspectRatio: 1.35,
+                  ),
+                  itemCount: games.length,
+                  itemBuilder: (_, i) => _buildGameCard(games[i], playerCount),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGameCard(GameInfo game, int playerCount) {
+    final compatible = game.supportsPlayerCount(playerCount);
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: compatible
+          ? () => widget.onSelectGame(game, widget.activeGroup)
+          : () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    '${game.title} için en az ${game.minPlayers}, en fazla ${game.maxPlayers} oyuncu gerekir (şu an $playerCount).',
                   ),
                 ),
               );
-            }),
-        ],
+            },
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: compatible
+                ? game.accentColor.withValues(alpha: 0.45)
+                : AppTheme.borderDark,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Stack(
+              children: [
+                GameCoverImage(
+                  imageUrl: game.coverImageUrl,
+                  fallbackIcon: game.icon,
+                  accentColor: game.accentColor,
+                  height: 118,
+                  borderRadius: BorderRadius.zero,
+                ),
+                Positioned(
+                  top: 10,
+                  left: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      game.category.label,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: game.accentColor,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 10,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.65),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      compatible
+                          ? Icons.play_arrow_rounded
+                          : Icons.lock_outline_rounded,
+                      color: compatible
+                          ? game.accentColor
+                          : AppTheme.textSecondary,
+                      size: 22,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 14,
+                  right: 14,
+                  bottom: 10,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        game.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        game.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    game.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppTheme.textSecondary,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      _TagChip(label: game.modeTag),
+                      _TagChip(label: game.duration.label),
+                      _TagChip(label: game.energy.label),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

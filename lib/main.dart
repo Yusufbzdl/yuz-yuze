@@ -4,19 +4,27 @@ import 'core/models/player.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/avalon/avalon_screen.dart';
+import 'features/bomb_pass/bomb_pass_screen.dart';
 import 'features/celebrity_guess/celebrity_guess_screen.dart';
 import 'features/charades/charades_screen.dart';
 import 'features/closest_guess/closest_guess_screen.dart';
+import 'features/codenames/codenames_screen.dart';
+import 'features/connect4/connect4_screen.dart';
 import 'features/forehead_guess/forehead_guess_screen.dart';
+import 'features/hangman/hangman_screen.dart';
 import 'features/hub/game_hub_screen.dart';
 import 'features/lobby/lobby_screen.dart';
 import 'features/most_likely/most_likely_screen.dart';
 import 'features/one_night/one_night_screen.dart';
+import 'features/sos/sos_screen.dart';
 import 'features/spy_who/spy_who_screen.dart';
 import 'features/taboo/taboo_screen.dart';
 import 'features/truth_or_dare/truth_or_dare_screen.dart';
+import 'features/twenty_questions/twenty_questions_screen.dart';
 import 'features/vampire_villager/vampire_villager_screen.dart';
+import 'features/wavelength/wavelength_screen.dart';
 import 'features/word_chain/word_chain_screen.dart';
+import 'features/xox/xox_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -172,6 +180,38 @@ class _HubFlowState extends State<_HubFlow> {
                 onSwitchGame: switchGame,
               ),
             GameType.closestGuess => ClosestGuessScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.xox => XoxScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.sos => SosScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.bombPass => BombPassScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.twentyQuestions => TwentyQuestionsScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.codenames => CodenamesScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.wavelength => WavelengthScreen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.connect4 => Connect4Screen(
+                group: group,
+                onSwitchGame: switchGame,
+              ),
+            GameType.hangman => HangmanScreen(
                 group: group,
                 onSwitchGame: switchGame,
               ),

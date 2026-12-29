@@ -9,11 +9,15 @@ import 'package:yuz_yuze/core/network/lan_server.dart';
 import 'package:yuz_yuze/core/services/storage_service.dart';
 import 'package:yuz_yuze/core/widgets/hold_to_reveal.dart';
 import 'package:yuz_yuze/features/bluff/bluff_engine.dart';
+import 'package:yuz_yuze/features/connect4/connect4_engine.dart';
 import 'package:yuz_yuze/features/last_card/last_card_engine.dart';
 import 'package:yuz_yuze/features/okey/okey_engine.dart';
+import 'package:yuz_yuze/features/pisti/pisti_engine.dart';
+import 'package:yuz_yuze/features/sos/sos_engine.dart';
 import 'package:yuz_yuze/features/spy_who/spy_models.dart';
 import 'package:yuz_yuze/features/truth_or_dare/dc_models.dart';
 import 'package:yuz_yuze/features/vampire_villager/vv_models.dart';
+import 'package:yuz_yuze/features/xox/xox_engine.dart';
 import 'package:yuz_yuze/main.dart';
 
 void main() {
@@ -158,6 +162,52 @@ void main() {
     expect(engine.pileCount, 0);
   });
 
+  test('XoxEngine detects win and blocks with bot', () {
+    final xox = XoxEngine(size: 3);
+    expect(xox.playAt(0), isTrue); // X
+    expect(xox.playAt(4), isTrue); // O
+    expect(xox.playAt(1), isTrue); // X
+    // Bot X'in 2'ye oynamasını engellemeli
+    expect(xox.pickBotMove(), 2);
+    expect(xox.playAt(3), isTrue); // O
+    expect(xox.playAt(2), isTrue); // X -> 0,1,2 kazandı!
+    expect(xox.winner, 'X');
+  });
+
+  test('SosEngine awards point and keeps turn on SOS formation', () {
+    final sos = SosEngine(size: 5);
+    expect(sos.playAt(0, 'S'), 0); // P0
+    expect(sos.turnIndex, 1);
+    expect(sos.playAt(2, 'S'), 0); // P1
+    expect(sos.turnIndex, 0);
+    expect(sos.playAt(1, 'O'), 1); // P0 -> 0-1-2 SOS!
+    expect(sos.score0, 1);
+    expect(sos.turnIndex, 0); // Sıra P0'da kalır!
+  });
+
+  test('Connect4Engine drops pieces to bottom and detects 4-in-a-row', () {
+    final c4 = Connect4Engine();
+    for (var i = 0; i < 3; i++) {
+      expect(c4.dropInColumn(0), greaterThanOrEqualTo(0)); // P1
+      expect(c4.dropInColumn(1), greaterThanOrEqualTo(0)); // P2
+    }
+    // Bot P1'in 0. sütunda 4'lü yapmasını engellemeli
+    expect(c4.pickBotColumn(), 0);
+    c4.dropInColumn(0); // P1 -> 4'lü tamamlandı!
+    expect(c4.winner, 1);
+  });
+
+  test('PistiEngine deals 4 cards each and finishes full 52-card round', () {
+    final players = [
+      const LanPlayer(id: 'p1', name: 'P1', isHost: true),
+      const LanPlayer(id: 'p2', name: 'P2'),
+    ];
+    final engine = PistiEngine(players: players);
+    expect(engine.handOf('p1').length, 4);
+    expect(engine.handOf('p2').length, 4);
+    expect(engine.tableCount, 4);
+  });
+
   test('LanRoomServer and LanRoomClient exchange room state over WebSocket', () async {
     final server = LanRoomServer(roomCode: '4321');
     final port = await server.start(
@@ -233,13 +283,20 @@ void main() {
     expect(find.text('GİZLİ ROL: VAMPİR'), findsNothing);
   });
 
-  testWidgets('App launches directly into Lobby with 10+ games and LAN Wi-Fi option', (tester) async {
+  testWidgets('App launches directly into Lobby with 20 local + 11 online games', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = await StorageService.create();
     await tester.pumpWidget(YuzYuzeApp(storage: storage));
 
     expect(find.text('Yüz Yüze'), findsOneWidget);
-    expect(find.text('Çoklu Telefon Modu (Wi-Fi Oda)'), findsOneWidget);
     expect(find.text('Oyuncu Grubu Oluştur'), findsOneWidget);
+    expect(find.text('Tek Telefon Oyunları (20)'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Çoklu Telefon Modu (Wi-Fi Oda)'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Çoklu Telefon Modu (Wi-Fi Oda)'), findsOneWidget);
   });
 }

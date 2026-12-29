@@ -6,11 +6,17 @@ import '../../core/network/lan_discovery.dart';
 import '../../core/network/lan_protocol.dart';
 import '../../core/network/lan_session.dart';
 import '../../core/theme/app_theme.dart';
+import '../battleship/battleship_screen.dart';
 import '../bluff/bluff_screen.dart';
+import '../connect4/connect4_screen.dart';
 import '../draw_guess/draw_guess_screen.dart';
+import '../hangman/hangman_screen.dart';
 import '../last_card/last_card_screen.dart';
 import '../okey/okey_screen.dart';
+import '../pisti/pisti_screen.dart';
 import '../quiz_arena/quiz_arena_screen.dart';
+import '../sos/sos_screen.dart';
+import '../xox/xox_screen.dart';
 
 /// Aynı Wi-Fi / Hotspot ağında Oda Kurma ve Odaya Katılma ekranı.
 class LanLobbyScreen extends StatefulWidget {
@@ -82,8 +88,14 @@ class _LanLobbyScreenState extends State<LanLobbyScreen> {
     if (session == null || !mounted) return;
     final Widget screen = switch (gameKey) {
       'okey' => OkeyScreen(session: session),
+      'pisti' => PistiScreen(session: session),
       'last_card' => LastCardScreen(session: session),
       'bluff' => BluffScreen(session: session),
+      'xox' => XoxScreen(session: session),
+      'sos' => SosScreen(session: session),
+      'connect4' => Connect4Screen(session: session),
+      'hangman' => HangmanScreen(session: session),
+      'battleship' => BattleshipScreen(session: session),
       'draw_guess' => DrawGuessScreen(session: session),
       'quiz_arena' => QuizArenaScreen(session: session),
       _ => LastCardScreen(session: session),
